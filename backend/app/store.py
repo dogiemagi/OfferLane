@@ -185,3 +185,83 @@ def stats(user: User = Depends(current_user)):
     return Stats(plans=len(plans), questions=sum(t for t, _ in totals), ready=sum(r for _, r in totals), mocks=m,
                  best_mock=max((x.overall for x in m), default=None), streak=streak,
                  active_days=sorted(x for x in days if x >= cutoff))
+
+
+# ---- Shareable progress report (read-only, revocable) ----
+
+class ShareInfo(BaseModel):
+    token: str | None
+
+
+class ReportSection(BaseModel):
+    title: str
+    ready: int
+    total: int
+
+
+class PublicReport(BaseModel):
+    name: str
+    role: str
+    company: str
+    timeline: str
+    day: int
+    total_days: int
+    ready: int
+    total: int
+    sections: list[ReportSection]
+    mocks: list[MockSummary]
+    stories: int
+    updated_at: str
+
+
+@router.get("/plans/{plan_id}/share", response_model=ShareInfo)
+def get_share(plan_id: int, user: User = Depends(current_user)):
+    with tx() as con:
+        return ShareInfo(token=_row_or_404(con, plan_id, user.id)["share_token"])
+
+
+@router.post("/plans/{plan_id}/share", response_model=ShareInfo)
+def create_share(plan_id: int, user: User = Depends(current_user)):
+    import secrets
+    with tx() as con:
+        row = _row_or_404(con, plan_id, user.id)
+        token = row["share_token"] or secrets.token_urlsafe(16)
+        con.execute("UPDATE plans SET share_token = ? WHERE id = ?", (token, plan_id))
+    return ShareInfo(token=token)
+
+
+@router.delete("/plans/{plan_id}/share", response_model=ShareInfo)
+def revoke_share(plan_id: int, user: User = Depends(current_user)):
+    with tx() as con:
+        _row_or_404(con, plan_id, user.id)
+        con.execute("UPDATE plans SET share_token = NULL WHERE id = ?", (plan_id,))
+    return ShareInfo(token=None)
+
+
+@router.get("/shared/{token}", response_model=PublicReport)
+def public_report(token: str):
+    """No login: anyone with the link sees progress only, never resume details or answers."""
+    if len(token) < 16:
+        raise HTTPException(404, "This report link is invalid or was turned off.")
+    with tx() as con:
+        r = con.execute("SELECT p.*, u.name AS uname FROM plans p JOIN users u ON u.id = p.user_id WHERE p.share_token = ?",
+                        (token,)).fetchone()
+        if not r:
+            raise HTTPException(404, "This report link is invalid or was turned off.")
+        mocks = con.execute("SELECT id, plan_id, overall, data, created_at FROM mocks WHERE plan_id = ? ORDER BY created_at",
+                            (r["id"],)).fetchall()
+        n_stories = con.execute("SELECT COUNT(*) AS n FROM stories WHERE user_id = ?", (r["user_id"],)).fetchone()["n"]
+    goal, plan, done = unj(r["goal"]), unj(r["plan"]) or {}, unj(r["done"]) or {}
+    secs = [ReportSection(title=s["title"], total=len(s.get("questions", [])),
+                          ready=sum(1 for qi in range(len(s.get("questions", []))) if done.get(f"{si}-{qi}")))
+            for si, s in enumerate(plan.get("sections", []))]
+    total_days = {"3 days": 3, "1 week": 7, "2 weeks": 14, "1 month": 30}.get(goal.get("timeline", ""), 14)
+    start = date.fromisoformat(r["created_at"][:10])
+    day = max(1, min(total_days, (date.today() - start).days + 1))
+    return PublicReport(
+        name=(r["uname"] or "").split(" ")[0], role=goal.get("role", ""), company=goal.get("company", ""),
+        timeline=goal.get("timeline", ""), day=day, total_days=total_days,
+        ready=sum(s.ready for s in secs), total=sum(s.total for s in secs), sections=secs,
+        mocks=[MockSummary(id=m["id"], plan_id=m["plan_id"], overall=m["overall"],
+                           questions=len((unj(m["data"]) or {}).get("answers", [])), created_at=m["created_at"]) for m in mocks],
+        stories=n_stories, updated_at=r["updated_at"])

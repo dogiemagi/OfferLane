@@ -10,8 +10,10 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from .db import now, tx
+from .ratelimit import by_ip
 
 router = APIRouter(prefix="/api")
+
 COOKIE = "prep_session"
 SESSION_DAYS = 30
 SECURE_COOKIE = os.getenv("COOKIE_SECURE", "false").lower() == "true"  # set true behind HTTPS
@@ -93,7 +95,7 @@ def current_user(prep_session: str | None = Cookie(default=None)) -> User:
 
 # ---- routes ----
 
-@router.post("/auth/register", response_model=User)
+@router.post("/auth/register", response_model=User, dependencies=[by_ip("register", 5, 3600)])
 def register(body: RegisterIn, resp: Response):
     email = body.email.strip().lower()
     if not EMAIL_RE.match(email):
@@ -108,7 +110,7 @@ def register(body: RegisterIn, resp: Response):
     return current_user_by_id(uid)
 
 
-@router.post("/auth/login", response_model=User)
+@router.post("/auth/login", response_model=User, dependencies=[by_ip("login", 10, 600)])
 def login(body: LoginIn, resp: Response):
     with tx() as con:
         row = con.execute("SELECT id, pw_hash FROM users WHERE email = ?", (body.email.strip().lower(),)).fetchone()

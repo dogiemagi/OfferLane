@@ -17,6 +17,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from . import agent, auth, store, stories, websearch
+from . import ratelimit as rl
 from .llm import (LLMError, build_plan, collect_experiences, extract_profile, feedback, make_quiz, mock_report, more_questions,
                   review_resume)
 from .schemas import (Experiences, ExperiencesRequest, ExtractedProfile, Feedback, FeedbackRequest, MockReport, MockRequest, MoreRequest,
@@ -73,7 +74,7 @@ def health():
     return {"ok": True}
 
 
-@app.post("/api/resume", dependencies=[AUTH], response_model=ExtractedProfile)
+@app.post("/api/resume", dependencies=[rl.by_user("resume", 10, 600)], response_model=ExtractedProfile)
 async def resume(file: UploadFile):
     name = (file.filename or "").lower()
     if not name.endswith(ALLOWED):
@@ -87,7 +88,7 @@ async def resume(file: UploadFile):
         raise _fail(e) from e
 
 
-@app.post("/api/plan", dependencies=[AUTH], response_model=StudyPlan)
+@app.post("/api/plan", dependencies=[rl.by_user("plan", 5, 3600)], response_model=StudyPlan)
 def plan(req: PlanRequest):
     try:
         return build_plan(req)
@@ -95,7 +96,7 @@ def plan(req: PlanRequest):
         raise _fail(e) from e
 
 
-@app.post("/api/more", dependencies=[AUTH], response_model=QuestionBatch)
+@app.post("/api/more", dependencies=[rl.by_user("more", 20, 600)], response_model=QuestionBatch)
 def more(req: MoreRequest):
     """Ten more questions for one section, avoiding ones the user already has."""
     try:
@@ -104,7 +105,7 @@ def more(req: MoreRequest):
         raise _fail(e) from e
 
 
-@app.post("/api/quiz", dependencies=[AUTH], response_model=Quiz)
+@app.post("/api/quiz", dependencies=[rl.by_user("quiz", 20, 600)], response_model=Quiz)
 def quiz(req: QuizRequest):
     """Multiple-choice revision quiz from a section's questions."""
     try:
@@ -113,7 +114,7 @@ def quiz(req: QuizRequest):
         raise _fail(e) from e
 
 
-@app.post("/api/mock-report", dependencies=[AUTH], response_model=MockReport)
+@app.post("/api/mock-report", dependencies=[rl.by_user("mock", 15, 600)], response_model=MockReport)
 def mock(req: MockRequest):
     """Score a full mock interview."""
     try:
@@ -122,7 +123,7 @@ def mock(req: MockRequest):
         raise _fail(e) from e
 
 
-@app.post("/api/resume-review", dependencies=[AUTH], response_model=ResumeReview)
+@app.post("/api/resume-review", dependencies=[rl.by_user("review", 10, 600)], response_model=ResumeReview)
 def resume_review(req: ResumeReviewRequest):
     """ATS score, missing keywords and bullet rewrites for the target role."""
     try:
@@ -131,7 +132,7 @@ def resume_review(req: ResumeReviewRequest):
         raise _fail(e) from e
 
 
-@app.post("/api/experiences", dependencies=[AUTH], response_model=Experiences)
+@app.post("/api/experiences", dependencies=[rl.by_user("experiences", 10, 3600)], response_model=Experiences)
 def experiences(req: ExperiencesRequest):
     """Search the web for questions candidates reported at a company and summarise them with source links."""
     try:
@@ -157,6 +158,8 @@ class ChatIn(BaseModel):
 @app.post("/api/plans/{plan_id}/chat")
 def coach_chat(plan_id: int, body: ChatIn, user: auth.User = Depends(auth.current_user)):
     """OfferLane Coach: a tool-using agent working on this user's plan."""
+    rl.check(f"chat:user:{user.id}", 30, 600)
+    rl.check(f"ai-total:user:{user.id}", 120, 3600)
     if body.messages[-1].role != "user":
         raise HTTPException(400, "The last message must be from you.")
     try:
@@ -165,7 +168,7 @@ def coach_chat(plan_id: int, body: ChatIn, user: auth.User = Depends(auth.curren
         raise _fail(e) from e
 
 
-@app.post("/api/stories/draft", dependencies=[AUTH], response_model=stories.StoryDraft)
+@app.post("/api/stories/draft", dependencies=[rl.by_user("story", 20, 600)], response_model=stories.StoryDraft)
 def story_draft(body: stories.DraftIn):
     """Turn rough notes into a STAR story (or polish one), without inventing facts."""
     try:
@@ -174,7 +177,7 @@ def story_draft(body: stories.DraftIn):
         raise _fail(e) from e
 
 
-@app.post("/api/feedback", dependencies=[AUTH], response_model=Feedback)
+@app.post("/api/feedback", dependencies=[rl.by_user("feedback", 40, 600)], response_model=Feedback)
 def answer_feedback(req: FeedbackRequest):
     """Score a practice answer and suggest a better version."""
     try:

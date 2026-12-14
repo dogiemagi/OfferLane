@@ -9,6 +9,7 @@ import ResumeReviewView from "./ResumeReviewView";
 import Resources from "./Resources";
 import Coach from "./Coach";
 import { dayRange, planDay } from "../days";
+import { SharePanel } from "../views/Share";
 import { exportPlan, type Format } from "../exporters";
 
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
@@ -112,6 +113,7 @@ export default function PlanStep({ plan, setPlan, profile, goal, done, setDone, 
     }
   };
   const [dlOpen, setDlOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const download = (f: Format) => { setDlOpen(false); exportPlan(f, plan, goal); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(plan.intro); setCopied("Copied"); }
@@ -173,6 +175,8 @@ export default function PlanStep({ plan, setPlan, profile, goal, done, setDone, 
             </div>
           )}
           <button onClick={onEdit}><Icon name="refresh" size={17} />New plan from these details</button>
+          <button onClick={() => setShareOpen(!shareOpen)} aria-expanded={shareOpen}><Icon name="link" size={17} />Share progress</button>
+          {shareOpen && <SharePanel planId={planId} />}
         </div>
       </aside>
 

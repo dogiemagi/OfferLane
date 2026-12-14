@@ -76,6 +76,13 @@ def _connect() -> sqlite3.Connection:
 _con = _connect()
 _con.executescript(SCHEMA)
 
+# Lightweight migrations for databases created by earlier versions.
+_cols = {r["name"] for r in _con.execute("PRAGMA table_info(plans)")}
+if "share_token" not in _cols:
+    _con.execute("ALTER TABLE plans ADD COLUMN share_token TEXT")
+    _con.execute("CREATE UNIQUE INDEX IF NOT EXISTS plans_share ON plans(share_token)")
+    _con.commit()
+
 
 @contextmanager
 def tx():

@@ -1,6 +1,6 @@
 import type {
   Experiences, ExtractedProfile, Feedback, Goal, MockAnswer, MockReport, PlanSummary, Profile, Question, QuizItem, ResumeReview,
-  SavedPlan, Stats, Story, StoryDraft, StoryFields, StudyPlan, User,
+  PublicReport, SavedPlan, Stats, Story, StoryDraft, StoryFields, StudyPlan, User,
 } from "./types";
 
 /** Fired when the server says the session is gone, so the app can show the login screen. */
@@ -47,6 +47,12 @@ export const deletePlan = (id: number) => call<{ ok: boolean }>(`/api/plans/${id
 export const saveMock = (plan_id: number | null, answers: MockAnswer[], report: MockReport) =>
   call<unknown>("/api/mocks", post({ plan_id, answers, report }));
 export const getStats = () => call<Stats>("/api/stats");
+
+// ---- Share progress ----
+export const getShare = (id: number) => call<{ token: string | null }>(`/api/plans/${id}/share`);
+export const createShare = (id: number) => call<{ token: string | null }>(`/api/plans/${id}/share`, post({}));
+export const revokeShare = (id: number) => call<{ token: string | null }>(`/api/plans/${id}/share`, send("DELETE"));
+export const getReport = (token: string) => call<PublicReport>(`/api/shared/${encodeURIComponent(token)}`);
 
 // ---- STAR stories ----
 export const listStories = () => call<Story[]>("/api/stories");

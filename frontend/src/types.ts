@@ -46,6 +46,11 @@ export interface StoryFields { title: string; situation: string; task: string; a
 export interface Story extends StoryFields { id: number; created_at: string; updated_at: string }
 export interface StoryDraft extends StoryFields { gaps: string[] }
 export const STORY_TAGS = ["Teamwork", "Leadership", "Conflict", "Challenge", "Failure", "Deadline", "Initiative", "Learning", "Problem solving", "Communication"];
+export interface PublicReport {
+  name: string; role: string; company: string; timeline: string; day: number; total_days: number;
+  ready: number; total: number; sections: { title: string; ready: number; total: number }[];
+  mocks: { id: number; overall: number; questions: number; created_at: string }[]; stories: number; updated_at: string;
+}
 export interface User { id: number; email: string; name: string; created_at: string }
 export interface PlanSummary {
   id: number; role: string; company: string; timeline: string; total: number; ready: number; created_at: string; updated_at: string;

@@ -68,6 +68,24 @@ Each plan has an **Ask your coach** chat backed by a small tool-using agent in `
 
 Every tool call is shown in the chat ("Searched the web · 5 results", "Added questions · 5 to SQL"). Tools only touch the signed-in user's own plan. Endpoint: `POST /api/plans/{id}/chat` with `{ messages: [{role, text}] }`.
 
+## Tests and CI
+
+```powershell
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+The suite (`backend/tests`) uses a throwaway database and fake AI responses, so it needs no keys or network. It covers accounts, plan ownership, stories, share links, rate limits, and the AI safety filters (made-up source links dropped, quiz answers shuffled, duplicate questions removed). GitHub Actions (`.github/workflows/ci.yml`) runs it plus a type-checked frontend build on every push and pull request.
+
+## Rate limits
+
+In-memory per-user and per-IP limits (`backend/app/ratelimit.py`): login 10 per 10 minutes per IP, sign-up 5 per hour per IP, plan generation 5 per hour, web collection 10 per hour, other AI calls 10–40 per 10 minutes, and 120 AI calls per user per hour overall. Set `RATE_LIMITS=off` to disable locally. Use Redis-backed counters if you run several server processes.
+
+## Shareable progress report
+
+From a plan's sidebar, **Share progress** creates a private, unguessable link (`#/r/<token>`) that anyone can open without logging in. It shows the first name, role, day of the plan, readiness by area, mock scores and number of STAR stories, never the resume, answers or email. Turn it off any time; the old link stops working immediately.
+
 ## STAR story bank
 
 **My stories** (top nav) keeps reusable Situation / Task / Action / Result stories per user, shared across all plans.

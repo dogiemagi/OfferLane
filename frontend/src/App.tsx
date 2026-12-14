@@ -9,12 +9,13 @@ import ProfilePage from "./views/ProfilePage";
 import Wizard from "./views/Wizard";
 import Landing from "./views/Landing";
 import StoriesPage from "./views/StoriesPage";
+import { ReportPage } from "./views/Share";
 import { AboutPage, HelpPage, PrivacyPage, SiteFooter, TermsPage } from "./views/InfoPages";
 import { BRAND, Logo } from "./brand";
 import { ThemeToggle } from "./theme";
 
 type Info = "about" | "privacy" | "terms" | "help";
-type Route = { name: "home" } | { name: "new" } | { name: "plan"; id: number } | { name: "profile" } | { name: "stories" } | { name: "login" } | { name: "signup" } | { name: Info };
+type Route = { name: "home" } | { name: "new" } | { name: "plan"; id: number } | { name: "profile" } | { name: "stories" } | { name: "report"; token: string } | { name: "login" } | { name: "signup" } | { name: Info };
 const INFO: Info[] = ["about", "privacy", "terms", "help"];
 
 function parse(hash: string): Route {
@@ -22,6 +23,8 @@ function parse(hash: string): Route {
   if (m) return { name: "plan", id: Number(m[1]) };
   if (hash === "#/new") return { name: "new" };
   if (hash === "#/profile") return { name: "profile" };
+  const rep = hash.match(/^#\/r\/([A-Za-z0-9_-]{16,})$/);
+  if (rep) return { name: "report", token: rep[1] };
   if (hash === "#/stories") return { name: "stories" };
   if (hash === "#/login") return { name: "login" };
   if (hash === "#/signup") return { name: "signup" };
@@ -93,6 +96,8 @@ export default function App() {
   const doLogout = async () => { await logout().catch(() => undefined); setUser(null); go("/"); };
 
   if (user === undefined) return <div className="boot"><div className="spin" /></div>;
+  // The shared report is public: it renders the same way whether or not someone is logged in.
+  if (route.name === "report") return <><main className="main"><ReportPage token={route.token} /></main><SiteFooter /></>;
   const infoPage = (r: Route) =>
     r.name === "about" ? <AboutPage /> : r.name === "privacy" ? <PrivacyPage /> : r.name === "terms" ? <TermsPage /> : r.name === "help" ? <HelpPage /> : null;
   const scrollTo = (id: string) => { go("/"); setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 60); };
