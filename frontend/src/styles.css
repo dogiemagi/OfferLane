@@ -768,3 +768,57 @@ details.q[open] summary::after{transform:rotate(-135deg)}
 .n-pill{margin-left:4px;font-size:11px;font-weight:800;background:var(--accent);color:#0a0f1f;border-radius:999px;padding:0 7px}
 .srs-note{font-size:12.5px;align-self:center}
 @media(max-width:700px){.star-grid{grid-template-columns:1fr}}
+
+/* ===== Lighter look: white top bar, light hero/footer, softer night ===== */
+:root{
+  --bg:light-dark(#f4f6fb,#141b27);
+  --surface:light-dark(#ffffff,#1b2433);
+  --surface-2:light-dark(#eef2f8,#232e40);
+  --line:light-dark(#dde3ec,#33405a);
+  --mut:light-dark(#4a5568,#a3afc2);
+}
+/* Top bar */
+.topbar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(15,23,42,.02)}
+.topbar .logo-full.light .wordmark{color:var(--ink)}
+.topbar .logo-full.light .wordmark b{color:var(--brand)}
+.topnav button{color:var(--mut)}
+.topnav button:hover{color:var(--ink);background:var(--surface-2)}
+.topnav button.on{color:var(--brand);background:var(--brand-soft)}
+.avatar-btn{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.avatar{background:var(--brand);color:#fff}
+.topbar .theme-btn{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.topbar .theme-btn:hover{background:var(--surface-2)}
+.topbar .btn.ghost{color:var(--mut)}
+.topbar .btn.on-dark{border-color:var(--line);color:var(--ink)}
+.topbar .btn.on-dark:hover:not(:disabled){background:var(--surface-2)}
+.wordmark b{color:var(--brand)}
+/* Landing hero: light with a soft blue glow */
+.hero{background:radial-gradient(1200px 500px at 85% -10%,light-dark(#dfe7ff,#1f2c55) 0,transparent 60%),var(--bg);color:var(--ink)}
+.hero h1{color:var(--ink)}
+.lead{color:var(--mut)}
+.hero-note{color:var(--mut)}
+.eyebrow-pill{background:var(--brand-soft);color:var(--brand);border-color:color-mix(in srgb,var(--brand) 30%,transparent)}
+.hero .btn.on-dark{border-color:var(--line);color:var(--ink);background:var(--surface)}
+.preview{box-shadow:0 30px 70px -28px rgba(29,63,216,.45),0 0 0 1px var(--line)}
+/* Footer: light */
+.site-foot{background:var(--surface);color:var(--mut);border-top:1px solid var(--line)}
+.site-foot .logo-full.light .wordmark{color:var(--ink)}
+.sf-col b{color:var(--ink)}
+.sf-col button{color:var(--mut)}
+.sf-col button:hover{color:var(--brand)}
+.sf-bottom{border-top-color:var(--line)}
+/* Softer banners and stat cards */
+.headline{background:var(--brand-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--brand) 20%,transparent)}
+.headline .icon{color:var(--brand)}
+.stats .card.stat:nth-child(2){background:#0e9fd6}
+.bot{background:var(--brand);color:#fff}
+.step3 .n{background:var(--brand);color:#fff}
+.feature:nth-child(3n+2) .f-ico{background:#0e9fd6}
+/* Night: undo the extra borders added for the old near-black surfaces */
+:root[data-theme=dark] .topbar,:root[data-theme=dark] .site-foot{background:var(--surface);border-color:var(--line)}
+:root[data-theme=dark] .hero{background:radial-gradient(1200px 500px at 85% -10%,#1f2c55 0,transparent 60%),var(--bg)}
+:root[data-theme=dark] .headline,:root[data-theme=dark] .stats .card.stat:nth-child(2),:root[data-theme=dark] .bot,:root[data-theme=dark] .step3 .n{border:0}
+
+.logo-full.light .wordmark b{color:var(--brand)}
+body{min-height:100vh;display:flex;flex-direction:column}#root{flex:1;display:flex;flex-direction:column}#root>main,#root>.landing{flex:1}
+#root>main{width:100%}

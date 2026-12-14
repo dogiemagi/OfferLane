@@ -13,11 +13,17 @@ export const BRAND = {
 export function LogoMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo-mark">
-      <rect width="40" height="40" rx="11" fill="#2046f5" />
-      <path d="M11 31 L18 10 M29 31 L22 10" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity=".55" />
-      <path d="M20 29v-3.5M20 21.5v-3M20 14v-2.5" stroke="#ffc83d" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M21.5 6.5h7l-2 2.2 2 2.3h-7z" fill="#ffc83d" />
-      <path d="M21.5 6v8" stroke="#ffc83d" strokeWidth="1.6" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="olg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3d6bff" />
+          <stop offset="1" stopColor="#1d3fd8" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="url(#olg)" />
+      {/* A check mark that rises into an arrow: "you got the offer" */}
+      <path d="M10.5 21.5 L17 28 L29.5 14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M23.5 12.5 L31 11 L29.8 18.6 Z" fill="#fff" />
+      <circle cx="30.5" cy="29.5" r="2.6" fill="#ffc83d" />
     </svg>
   );
 }
