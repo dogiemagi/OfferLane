@@ -14,16 +14,20 @@ export function LogoMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo-mark">
       <defs>
+        <clipPath id="olc"><rect width="40" height="40" rx="11" /></clipPath>
         <linearGradient id="olg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#3d6bff" />
           <stop offset="1" stopColor="#1d3fd8" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="11" fill="url(#olg)" />
-      {/* A check mark that rises into an arrow: "you got the offer" */}
-      <path d="M10.5 21.5 L17 28 L29.5 14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M23.5 12.5 L31 11 L29.8 18.6 Z" fill="#fff" />
-      <circle cx="30.5" cy="29.5" r="2.6" fill="#ffc83d" />
+      {/* A lane running toward a flag: the road to the offer */}
+      <g clipPath="url(#olc)">
+        <path d="M8 40 L17.6 17 H22.4 L32 40 Z" fill="#fff" />
+        <path d="M20 37.5v-4.2M20 29.3v-3.4M20 22.6v-2.4" stroke="#2652f0" strokeWidth="2.2" strokeLinecap="round" />
+      </g>
+      <path d="M20 17V6.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M20.6 6.6 L28.4 8.9 L20.6 11.4 Z" fill="#ffc83d" />
     </svg>
   );
 }
