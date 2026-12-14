@@ -16,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import agent, auth, store, websearch
+from . import agent, auth, store, stories, websearch
 from .llm import (LLMError, build_plan, collect_experiences, extract_profile, feedback, make_quiz, mock_report, more_questions,
                   review_resume)
 from .schemas import (Experiences, ExperiencesRequest, ExtractedProfile, Feedback, FeedbackRequest, MockReport, MockRequest, MoreRequest,
@@ -27,6 +27,7 @@ log = logging.getLogger("prep")
 app = FastAPI(title="Interview prep coach")
 app.include_router(auth.router)
 app.include_router(store.router)
+app.include_router(stories.router)
 AUTH = Depends(auth.current_user)  # AI calls cost money, so only signed-in users can make them
 app.add_middleware(
     CORSMiddleware,
@@ -160,6 +161,15 @@ def coach_chat(plan_id: int, body: ChatIn, user: auth.User = Depends(auth.curren
         raise HTTPException(400, "The last message must be from you.")
     try:
         return agent.chat(user.id, plan_id, [m.model_dump() for m in body.messages])
+    except Exception as e:
+        raise _fail(e) from e
+
+
+@app.post("/api/stories/draft", dependencies=[AUTH], response_model=stories.StoryDraft)
+def story_draft(body: stories.DraftIn):
+    """Turn rough notes into a STAR story (or polish one), without inventing facts."""
+    try:
+        return stories.draft_story(body)
     except Exception as e:
         raise _fail(e) from e
 

@@ -108,6 +108,7 @@ class StudyPlan(BaseModel):
     intro: str
     company: CompanyInsight | None = None
     experiences: "Experiences | None" = None
+    srs: dict[str, dict] = Field(default_factory=dict)  # flashcard schedule: card id -> {box, due}
 
 
 # ---- Learning tools ----

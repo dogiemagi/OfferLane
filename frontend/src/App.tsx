@@ -8,12 +8,13 @@ import PlanView from "./views/PlanView";
 import ProfilePage from "./views/ProfilePage";
 import Wizard from "./views/Wizard";
 import Landing from "./views/Landing";
+import StoriesPage from "./views/StoriesPage";
 import { AboutPage, HelpPage, PrivacyPage, SiteFooter, TermsPage } from "./views/InfoPages";
 import { BRAND, Logo } from "./brand";
 import { ThemeToggle } from "./theme";
 
 type Info = "about" | "privacy" | "terms" | "help";
-type Route = { name: "home" } | { name: "new" } | { name: "plan"; id: number } | { name: "profile" } | { name: "login" } | { name: "signup" } | { name: Info };
+type Route = { name: "home" } | { name: "new" } | { name: "plan"; id: number } | { name: "profile" } | { name: "stories" } | { name: "login" } | { name: "signup" } | { name: Info };
 const INFO: Info[] = ["about", "privacy", "terms", "help"];
 
 function parse(hash: string): Route {
@@ -21,6 +22,7 @@ function parse(hash: string): Route {
   if (m) return { name: "plan", id: Number(m[1]) };
   if (hash === "#/new") return { name: "new" };
   if (hash === "#/profile") return { name: "profile" };
+  if (hash === "#/stories") return { name: "stories" };
   if (hash === "#/login") return { name: "login" };
   if (hash === "#/signup") return { name: "signup" };
   const info = hash.replace(/^#\//, "").split("#")[0] as Info;
@@ -130,6 +132,7 @@ export default function App() {
           <nav className="topnav">
             <button className={route.name === "home" ? "on" : ""} onClick={() => go("/")}>Dashboard</button>
             <button className={route.name === "new" ? "on" : ""} onClick={() => { setRestart(undefined); go("/new"); }}>New plan</button>
+            <button className={route.name === "stories" ? "on" : ""} onClick={() => go("/stories")}>My stories</button>
           </nav>
           <div className="bar-right"><ThemeToggle compact /><UserMenu user={user} onLogout={doLogout} /></div>
         </div>
@@ -145,6 +148,7 @@ export default function App() {
             onEdit={(p: SavedPlan) => { setRestart({ profile: p.profile, goal: p.goal }); go("/new"); }} />
         )}
         {infoPage(route)}
+        {route.name === "stories" && <StoriesPage />}
         {(route.name === "login" || route.name === "signup") && <Dashboard key={ver} user={user} onNew={() => go("/new")} onOpen={(id) => go(`/plan/${id}`)} />}
         {route.name === "profile" && (
           <ProfilePage user={user} onUser={setUser} onLogout={doLogout} onDeleted={() => { setUser(null); go("/"); }} />

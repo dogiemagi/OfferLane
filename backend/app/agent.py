@@ -42,6 +42,7 @@ TOOLS = [
     _tool("get_weak_areas", "Find what the candidate should work on: sections with the lowest share of questions marked ready, plus weak areas from their recent mock interviews.", {}, []),
     _tool("web_search", "Search the web (interview-experience sites and others) for current, factual information such as a company's interview process or questions candidates reported. Returns titles, URLs and text excerpts.",
           {"query": {"type": "string", "description": "Search query, e.g. 'Zoho fresher interview rounds 2026'"}}, ["query"]),
+    _tool("get_my_stories", "List the candidate's saved STAR stories (title, tags, and the full Situation/Task/Action/Result). Use for behavioural questions, to suggest which story fits, or to help improve a story.", {}, []),
     _tool("add_questions", "Generate new interview questions with model answers (and code for technical ones) and add them to the plan. Use when the candidate asks for more practice on a topic.",
           {"section": {"type": "string", "description": "Existing section title to add to, or a new section name such as 'Coding and DSA' or 'System design basics'"},
            "topic": {"type": "string", "description": "Optional focus, e.g. 'binary trees' or 'behavioural conflict questions'"},
@@ -143,9 +144,17 @@ def t_add(run: Run, section: str = "", topic: str = "", count: int = 5, **_):
     return {"added": len(new), "section": title, "examples": [q.q for q in new[:3]]}
 
 
-IMPL = {"get_plan_overview": t_overview, "search_plan_questions": t_search_plan, "get_weak_areas": t_weak,
+def t_stories(run: Run, **_):
+    from .stories import user_stories
+    items = user_stories(run.user_id)
+    if not items:
+        return {"stories": [], "note": "No saved stories yet. Suggest the candidate creates some on the My stories page."}
+    return {"stories": [{"title": s.title, "tags": s.tags, "situation": s.situation, "task": s.task, "action": s.action, "result": s.result} for s in items[:12]]}
+
+
+IMPL = {"get_my_stories": t_stories, "get_plan_overview": t_overview, "search_plan_questions": t_search_plan, "get_weak_areas": t_weak,
         "web_search": t_web, "add_questions": t_add}
-LABEL = {"get_plan_overview": "Read your plan", "search_plan_questions": "Searched your questions",
+LABEL = {"get_my_stories": "Read your STAR stories", "get_plan_overview": "Read your plan", "search_plan_questions": "Searched your questions",
          "get_weak_areas": "Checked your weak areas", "web_search": "Searched the web", "add_questions": "Added questions"}
 
 
@@ -161,6 +170,8 @@ def _summary(name: str, args: dict, result: dict) -> str:
     if name == "get_weak_areas":
         low = result.get("sections_by_readiness", [])[:1]
         return f'Lowest: {low[0]["section"]} ({low[0]["pct"]}% ready)' if low else "No data yet"
+    if name == "get_my_stories":
+        return f'{len(result.get("stories", []))} stories'
     if name == "get_plan_overview":
         pr = result.get("progress", {})
         return f'{pr.get("ready", 0)} of {pr.get("total", 0)} questions ready'

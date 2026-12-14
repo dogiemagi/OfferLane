@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { getFeedback } from "../api";
+import { useEffect, useState } from "react";
+import { getFeedback, listStories } from "../api";
 import Icon from "../Icon";
 import { MicButton, SpeakButton } from "../speech";
-import { DeliveryCard, analyse } from "../delivery";
-import type { Feedback, Question } from "../types";
+import { DeliveryCard, analyse, isBehavioural, tagsFor } from "../delivery";
+import { storyText } from "../views/StoriesPage";
+import type { Feedback, Question, Story } from "../types";
 
 interface Props { role: string; questions: Question[]; start: Question | null }
 
@@ -19,6 +20,8 @@ export default function Practice({ role, questions, start }: Props) {
   const [fb, setFb] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [stories, setStories] = useState<Story[]>([]);
+  useEffect(() => { listStories().then(setStories).catch(() => undefined); }, []);
 
   if (!q) return <p className="muted">No questions yet.</p>;
 
@@ -38,6 +41,26 @@ export default function Practice({ role, questions, start }: Props) {
       <div className="card">
         <span className={`badge ${diff.toLowerCase()}`}>{diff}</span>
         <p className="pq">{q.q}</p>
+        {isBehavioural(q.q) && (() => {
+          const want = tagsFor(q.q);
+          const ranked = [...stories].sort((a, b) => b.tags.filter((t) => want.includes(t)).length - a.tags.filter((t) => want.includes(t)).length);
+          return (
+            <div className="story-hint">
+              <div className="sh-head"><Icon name="doc" size={15} /><b>Use one of your STAR stories</b>{want.length > 0 && <span className="muted">fits: {want.join(", ")}</span>}</div>
+              {ranked.length === 0 ? (
+                <p className="muted">No stories yet. <a href="#/stories">Write a few STAR stories</a> once and reuse them for questions like this.</p>
+              ) : (
+                <div className="sh-list">
+                  {ranked.slice(0, 3).map((s) => (
+                    <button key={s.id} className="sh-item" onClick={() => setAnswer(storyText(s))} title="Put this story into your answer to adapt">
+                      <span><b>{s.title}</b><span className="muted">{s.tags.join(" · ")}</span></span><Icon name="arrowRight" size={15} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
         <label htmlFor="ans">Your answer</label>
         <textarea id="ans" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Type your answer as you'd say it…" rows={7} disabled={busy} />
         <div className="tools">

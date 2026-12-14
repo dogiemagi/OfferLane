@@ -286,7 +286,7 @@ export default function PlanStep({ plan, setPlan, profile, goal, done, setDone, 
         {tab === "revise" && (
           <section>
             <div className="content-head"><div><h2>Flashcards & quiz</h2><p>Quick revision of key points, and multiple-choice quizzes to test yourself.</p></div></div>
-            <Revise plan={plan} role={goal.role} done={done} setDone={setDone} />
+            <Revise plan={plan} role={goal.role} done={done} setDone={setDone} setPlan={setPlan} />
           </section>
         )}
 

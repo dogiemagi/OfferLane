@@ -1,6 +1,6 @@
 import type {
   Experiences, ExtractedProfile, Feedback, Goal, MockAnswer, MockReport, PlanSummary, Profile, Question, QuizItem, ResumeReview,
-  SavedPlan, Stats, StudyPlan, User,
+  SavedPlan, Stats, Story, StoryDraft, StoryFields, StudyPlan, User,
 } from "./types";
 
 /** Fired when the server says the session is gone, so the app can show the login screen. */
@@ -47,6 +47,14 @@ export const deletePlan = (id: number) => call<{ ok: boolean }>(`/api/plans/${id
 export const saveMock = (plan_id: number | null, answers: MockAnswer[], report: MockReport) =>
   call<unknown>("/api/mocks", post({ plan_id, answers, report }));
 export const getStats = () => call<Stats>("/api/stats");
+
+// ---- STAR stories ----
+export const listStories = () => call<Story[]>("/api/stories");
+export const createStory = (s: StoryFields) => call<Story>("/api/stories", post(s));
+export const updateStory = (id: number, s: StoryFields) => call<Story>(`/api/stories/${id}`, send("PUT", s));
+export const deleteStory = (id: number) => call<{ ok: boolean }>(`/api/stories/${id}`, send("DELETE"));
+export const draftStory = (notes: string, mode: "draft" | "polish" = "draft", profile?: Profile) =>
+  call<StoryDraft>("/api/stories/draft", post({ notes, mode, profile }));
 
 // ---- AI ----
 export function uploadResume(file: File) {

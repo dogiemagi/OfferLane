@@ -42,6 +42,10 @@ export interface ReportedQuestion { q: string; round: string; a: string; code?: 
 export interface Experiences {
   company: string; role: string; summary: string; rounds: string[]; questions: ReportedQuestion[]; tips: string[]; sources: Source[]; collected_at: string;
 }
+export interface StoryFields { title: string; situation: string; task: string; action: string; result: string; tags: string[] }
+export interface Story extends StoryFields { id: number; created_at: string; updated_at: string }
+export interface StoryDraft extends StoryFields { gaps: string[] }
+export const STORY_TAGS = ["Teamwork", "Leadership", "Conflict", "Challenge", "Failure", "Deadline", "Initiative", "Learning", "Problem solving", "Communication"];
 export interface User { id: number; email: string; name: string; created_at: string }
 export interface PlanSummary {
   id: number; role: string; company: string; timeline: string; total: number; ready: number; created_at: string; updated_at: string;
@@ -73,6 +77,7 @@ export interface StudyPlan {
   intro: string;
   company: { summary: string; rounds: string[]; sources: Source[] } | null;
   experiences?: Experiences | null;
+  srs?: Record<string, { box: number; due: string }>;
 }
 
 export const EMPTY_GOAL: Goal = { role: "", timeline: "2 weeks", focus: [], company: "", company_details: "", job_description: "" };

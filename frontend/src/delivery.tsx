@@ -13,6 +13,18 @@ const STAR = {
 };
 const BEHAVIOURAL = /\b(tell me about a time|describe a (time|situation)|give an example|conflict|challenge|failure|mistake|deadline|disagree|weakness|proud|led a|pressure)\b/i;
 
+export const isBehavioural = (question: string) => BEHAVIOURAL.test(question);
+
+/** Which story tags fit a behavioural question, for suggesting a story. */
+const TAG_HINTS: [string, RegExp][] = [
+  ["Conflict", /conflict|disagree|difficult (person|teammate)|argument/i], ["Failure", /fail|mistake|wrong|regret/i],
+  ["Deadline", /deadline|pressure|time|urgent|tight/i], ["Leadership", /led|lead|leader|took charge|initiative/i],
+  ["Teamwork", /team|collaborat|group/i], ["Challenge", /challeng|difficult|problem|obstacle/i],
+  ["Learning", /learn|new (skill|technology)|quickly/i], ["Communication", /explain|communicat|convince|present/i],
+  ["Initiative", /initiative|on your own|beyond|improv/i], ["Problem solving", /solve|debug|fix|bug|issue/i],
+];
+export const tagsFor = (question: string) => TAG_HINTS.filter(([, re]) => re.test(question)).map(([t]) => t);
+
 export interface Delivery {
   words: number;
   wpm: number | null;

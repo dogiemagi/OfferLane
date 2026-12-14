@@ -68,6 +68,20 @@ Each plan has an **Ask your coach** chat backed by a small tool-using agent in `
 
 Every tool call is shown in the chat ("Searched the web · 5 results", "Added questions · 5 to SQL"). Tools only touch the signed-in user's own plan. Endpoint: `POST /api/plans/{id}/chat` with `{ messages: [{role, text}] }`.
 
+## STAR story bank
+
+**My stories** (top nav) keeps reusable Situation / Task / Action / Result stories per user, shared across all plans.
+
+- Describe what happened in a few lines and the AI shapes it into a STAR story without inventing facts; missing details are marked `[add: ...]` and listed.
+- "Polish with AI" tightens an existing story. Tags (Teamwork, Conflict, Deadline, …) and a coverage panel show which behavioural question types you can answer.
+- In Answer practice, behavioural questions suggest your best-matching stories and can drop one into your answer.
+- The coach can read your stories (`get_my_stories` tool) to recommend which one fits a question.
+- Endpoints: `GET/POST /api/stories`, `PUT/DELETE /api/stories/{id}`, `POST /api/stories/draft`.
+
+## Spaced-repetition flashcards
+
+Flashcards open on **Due today** (up to 20 cards). Grade each card after revealing it: "Knew it" moves it up a Leitner box (back in 1, 3, 7 or 16 days), "Missed it" sends it back to box 1 and repeats it today. The schedule is saved with the plan (`plan.srs`).
+
 ## Learning tools
 
 - **Mock interview:** 3, 5 or 8 questions mixed from every area, easy to hard, with a timer, read-aloud and a scored report.

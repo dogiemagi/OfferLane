@@ -8,6 +8,67 @@ interface Props {
   role: string;
   done: Record<string, boolean>;
   setDone: (d: Record<string, boolean>) => void;
+  setPlan: (p: StudyPlan) => void;
+}
+
+/* Spaced repetition (Leitner boxes): a card you know moves up a box and comes back later;
+   a card you miss drops to box 1 and comes back in this session. */
+const INTERVAL = [0, 1, 3, 7, 16]; // days until next review for boxes 1..5
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return localDay(d); };
+
+export function dueCards(plan: StudyPlan) {
+  const today = localDay(), srs = plan.srs ?? {};
+  return plan.sections.flatMap((s, si) => s.questions.map((q, qi) => ({ q, id: `${si}-${qi}`, section: s.title })))
+    .filter((c) => !srs[c.id] || srs[c.id].due <= today);
+}
+
+function DueReview({ plan, setPlan, done, setDone }: { plan: StudyPlan; setPlan: Props["setPlan"]; done: Props["done"]; setDone: Props["setDone"] }) {
+  const [queue, setQueue] = useState(() => dueCards(plan).slice(0, 20));
+  const [flip, setFlip] = useState(false);
+  const [reviewed, setReviewed] = useState(0);
+  const c = queue[0];
+  const srs = plan.srs ?? {};
+
+  const grade = (knew: boolean) => {
+    const box = knew ? Math.min(5, (srs[c.id]?.box ?? 0) + 1) : 1;
+    const due = knew ? addDays(INTERVAL[box - 1] || 1) : localDay();
+    setPlan({ ...plan, srs: { ...srs, [c.id]: { box, due } } });
+    if (knew && box >= 3) setDone({ ...done, [c.id]: true });
+    setQueue((qs) => (knew ? qs.slice(1) : [...qs.slice(1), qs[0]]));
+    setFlip(false); setReviewed((n) => n + 1);
+  };
+
+  if (!c) {
+    const next = Object.values(srs).map((x) => x.due).filter((d) => d > localDay()).sort()[0];
+    return (
+      <div className="center-box">
+        <div className="drop-ico"><Icon name="check" size={24} /></div>
+        <h3>{reviewed ? "All done for today" : "Nothing due right now"}</h3>
+        <p className="muted">{reviewed ? `You reviewed ${reviewed} cards. ` : ""}{next ? `Next cards are due on ${new Date(next + "T00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}.` : "Come back tomorrow."}</p>
+      </div>
+    );
+  }
+  const box = srs[c.id]?.box;
+  return (
+    <>
+      <div className="mock-top"><span className="muted">{queue.length} left today · {c.section}</span><span className="muted">{box ? `Box ${box} of 5` : "New card"}</span></div>
+      <button className={"flash" + (flip ? " back" : "")} onClick={() => setFlip(!flip)} aria-label={flip ? "Show question" : "Show answer"}>
+        {!flip ? (
+          <><span className={`badge ${(c.q.difficulty ?? "Medium").toLowerCase()}`}>{c.q.difficulty ?? "Medium"}</span><span className="fq">{c.q.q}</span><span className="muted">Click to reveal, then grade yourself honestly</span></>
+        ) : (
+          <span className="fa"><span className="qlabel">Key points</span>{c.q.key_points?.length ? <ul>{c.q.key_points.map((k, n) => <li key={n}>{k}</li>)}</ul> : <span>{c.q.a}</span>}</span>
+        )}
+      </button>
+      <div className="actions">
+        <span className="muted srs-note">Knew it: back in {INTERVAL[Math.min(5, (box ?? 0) + 1) - 1] || 1} day(s). Missed: again today.</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn" onClick={() => grade(false)} disabled={!flip}>Missed it</button>
+          <button className="btn primary" onClick={() => grade(true)} disabled={!flip}><Icon name="check" size={16} />Knew it</button>
+        </div>
+      </div>
+    </>
+  );
 }
 
 function Flashcards({ plan, si, done, setDone }: { plan: StudyPlan; si: number; done: Props["done"]; setDone: Props["setDone"] }) {
@@ -130,22 +191,24 @@ function QuizRunner({ plan, si, role }: { plan: StudyPlan; si: number; role: str
   );
 }
 
-export default function Revise({ plan, role, done, setDone }: Props) {
-  const [mode, setMode] = useState<"cards" | "quiz">("cards");
+export default function Revise({ plan, role, done, setDone, setPlan }: Props) {
+  const [mode, setMode] = useState<"due" | "cards" | "quiz">("due");
+  const dueCount = dueCards(plan).length;
   const [si, setSi] = useState(0);
   return (
     <>
       <div className="toolbar">
         <div className="seg" role="tablist">
-          <button role="tab" aria-selected={mode === "cards"} onClick={() => setMode("cards")}><Icon name="cards" size={15} />Flashcards</button>
+          <button role="tab" aria-selected={mode === "due"} onClick={() => setMode("due")}><Icon name="calendar" size={15} />Due today<span className="n-pill">{Math.min(dueCount, 20)}</span></button>
+          <button role="tab" aria-selected={mode === "cards"} onClick={() => setMode("cards")}><Icon name="cards" size={15} />Browse cards</button>
           <button role="tab" aria-selected={mode === "quiz"} onClick={() => setMode("quiz")}><Icon name="list" size={15} />Quiz</button>
         </div>
-        <select value={si} onChange={(e) => setSi(+e.target.value)} aria-label="Question area" style={{ maxWidth: 280 }}>
+        {mode !== "due" && <select value={si} onChange={(e) => setSi(+e.target.value)} aria-label="Question area" style={{ maxWidth: 280 }}>
           {plan.sections.map((s, k) => <option key={k} value={k}>{s.title} ({s.questions.length})</option>)}
-        </select>
+        </select>}
       </div>
       <div className="card">
-        {mode === "cards" ? <Flashcards plan={plan} si={si} done={done} setDone={setDone} /> : <QuizRunner plan={plan} si={si} role={role} />}
+        {mode === "due" ? <DueReview plan={plan} setPlan={setPlan} done={done} setDone={setDone} /> : mode === "cards" ? <Flashcards plan={plan} si={si} done={done} setDone={setDone} /> : <QuizRunner plan={plan} si={si} role={role} />}
       </div>
     </>
   );
